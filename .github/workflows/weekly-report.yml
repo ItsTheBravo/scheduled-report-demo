@@ -1,0 +1,48 @@
+name: weekly-report
+on:
+  schedule:
+    - cron: "0 7 * * 1"   # Mondays 07:00 UTC. GitHub may delay scheduled runs a few minutes.
+  workflow_dispatch:
+    inputs:
+      week:
+        description: "ISO week to report on, e.g. 2026-W48 (blank = the current week)"
+        required: false
+        default: ""
+permissions:
+  contents: read
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WEEK_INPUT: ${{ inputs.week }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install pytest
+      - name: Tests
+        run: python -m pytest -q
+      - name: Build the report
+        id: build
+        run: |
+          WEEK="${WEEK_INPUT:-$(date -u +%G-W%V)}"
+          echo "week=$WEEK" >> "$GITHUB_OUTPUT"
+          set +e
+          python -m report.build --week "$WEEK" --out out > /dev/null
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Show the report on the run page
+        if: always()
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-${{ steps.build.outputs.week }}
+          path: out/
+      - name: Fail the run if a data check failed
+        if: steps.build.outputs.code != '0'
+        run: |
+          echo "::error::One or more data checks failed. See the report summary for which."
+          exit 1
