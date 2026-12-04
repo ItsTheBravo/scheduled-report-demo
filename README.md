@@ -1,5 +1,7 @@
 # Scheduled report on GitHub Actions: build, check, publish, fail loudly
 
+[![Weekly report](https://github.com/ItsTheBravo/scheduled-report-demo/actions/workflows/weekly-report.yml/badge.svg)](https://github.com/ItsTheBravo/scheduled-report-demo/actions/workflows/weekly-report.yml) [![Runs from a clean clone](https://github.com/ItsTheBravo/scheduled-report-demo/actions/workflows/run-from-clone.yml/badge.svg)](https://github.com/ItsTheBravo/scheduled-report-demo/actions/workflows/run-from-clone.yml)
+
 A small, generic pattern for a report that runs itself every week. **It is a pattern, not a real report:** the data is
 invented (a seeded generator makes twelve made-up stores and six weeks of availability figures), and it is here to show the
 shape of the job, not any real business.
@@ -23,13 +25,40 @@ shape of the job, not any real business.
 - The report is deterministic: same week and seed, same output, so it can be tested.
 - Nothing needs a server. GitHub runs it, keeps the artifact, and shows the report on the run page.
 
-## Run it locally
+## What this proves
 
+- A scheduled report that refuses to publish a bad number: data checks run before anyone reads a figure, and a failed check turns the run red with the failures at the top.
+- Deterministic, testable reporting: the same week and seed always give the same report.
+- No server to look after: GitHub runs it every Monday, keeps the artifact and shows the report on the run page.
+
+## How to run it
+
+You need Git and Python 3.12.
+
+**Windows (PowerShell)**
 ```powershell
-py -m pip install pytest
-py -m pytest -q
-py -m report.build --week 2026-W48 --out out
+git clone https://github.com/ItsTheBravo/scheduled-report-demo.git
+cd scheduled-report-demo
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install pytest
+python -m pytest -q
+python -m report.build --week 2026-W48 --out out
 ```
+If PowerShell blocks `Activate.ps1`, skip it and type `.venv\Scripts\python` in place of `python`.
+
+**macOS**
+```bash
+git clone https://github.com/ItsTheBravo/scheduled-report-demo.git
+cd scheduled-report-demo
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install pytest
+python -m pytest -q
+python -m report.build --week 2026-W48 --out out
+```
+
+The report is written to `out/`. The `run-from-clone` workflow runs these steps on Windows and macOS whenever this section changes.
 
 ## Making it real
 
@@ -45,3 +74,5 @@ the code. To send the report somewhere (email, chat), add a final step that runs
 - All data in this repository is invented.
 
 MIT licence.
+
+Built with Claude Code.
